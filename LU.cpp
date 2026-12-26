@@ -95,6 +95,10 @@ void solve_batch_LU(const float* LU, const int* piv, int* info, float* b, int n,
 }
 
 void solve_batch(float* A, int* piv, int* info, float* b, int n, int batch){
-    lu_factor_batch(A, piv, info, n, batch);
-    solve_batch_LU(A,piv,info,b,n,batch);
+    #pragma omp parallel for
+    for(int i=0;i<batch;i++){
+        lu_factor(A+(size_t)n*n*i,piv+(size_t)n*i,info+i,n);
+        if(!info[i])solve_LU(A+(size_t)n*n*i,piv+(size_t)n*i,b+(size_t)n*i,n);
+    
+    }
 }
