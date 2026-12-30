@@ -1,9 +1,16 @@
 #include <cmath>
 #include <cfloat>
-#include "LU.cpp"
 #include <random>
 #include <vector> 
 #include <cstdio>
+
+#ifdef __CUDACC__
+#include "LU.cu"
+#define SOLVE solve_batch_cuda
+#else
+#include "LU.cpp"
+#define SOLVE solve_batch
+#endif
 
 double residual(const float* A, const float* x, const float* b, int n){
     double max_r = 0, norm_A = 0, norm_x = 0;
@@ -30,7 +37,7 @@ double random_test(int n, int batch, unsigned seed){
     std::vector<float> org_A = A;
     std::vector<float> org_b = b;
 
-    solve_batch(A.data(),piv.data(),info.data(),b.data(),n,batch);
+    SOLVE(A.data(),piv.data(),info.data(),b.data(),n,batch);
     
     double worst=0.0;
     for(int i=0;i<batch;i++){

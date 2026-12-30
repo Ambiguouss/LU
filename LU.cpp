@@ -1,22 +1,29 @@
 #pragma once
 #include<cmath>
-void sub_rows(float* r1,const float* r2,float w, int k){
+
+#ifdef __CUDACC__
+#define HD __host__ __device__
+#else
+#define HD
+#endif
+
+HD void sub_rows(float* r1,const float* r2,float w, int k){
     for(int i=0;i<k;i++){
         r1[i]-=r2[i]*w;
     }
 }
 
-void reduce_rows(float* r1,const float* r2, int k){
+HD void reduce_rows(float* r1,const float* r2, int k){
     float w =(*r1)/(*r2);
     *r1=w; 
     sub_rows(r1+1,r2+1,w,k-1);
 }
 
-int find_pivot(const float* M, int k, int n){
+HD int find_pivot(const float* M, int k, int n){
     float max_abs=0.0f;
     int max_idx=-1;
     for(int i=k;i<n;i++){
-        float M_abs = std::abs(M[i*n+k]);
+        float M_abs = fabsf(M[i*n+k]);
         if(M_abs>max_abs){
             max_abs=M_abs;
             max_idx=i;
@@ -25,7 +32,7 @@ int find_pivot(const float* M, int k, int n){
     return max_idx;
 }
 
-void swap_rows(float* r1, float* r2, int k){
+HD void swap_rows(float* r1, float* r2, int k){
     for(int i=0;i<k;i++){
         float tmp=r1[i];
         r1[i]=r2[i];
@@ -33,7 +40,7 @@ void swap_rows(float* r1, float* r2, int k){
     }
 }
 
-void lu_factor(float* M, int* piv, int* info, int n){
+HD void lu_factor(float* M, int* piv, int* info, int n){
     *info=0;
     for(int i=0;i<n;i++){
         int pivot = find_pivot(M,i,n);
@@ -56,7 +63,7 @@ void lu_factor_batch(float* A, int* piv, int* info, int n, int batch){
     }
 }
 
-void pivot_b(const int* piv, float* b, int n){
+HD void pivot_b(const int* piv, float* b, int n){
     for(int i=0;i<n;i++){
         float tmp = b[i];
         b[i]=b[piv[i]];
@@ -64,7 +71,7 @@ void pivot_b(const int* piv, float* b, int n){
     }
 }
 
-void solve_L(const float* LU,float* b, int n){
+HD void solve_L(const float* LU,float* b, int n){
     for(int i=0;i<n;i++){
         for(int j=i+1;j<n;j++){
             b[j]-=LU[j*n+i]*b[i];
@@ -72,7 +79,7 @@ void solve_L(const float* LU,float* b, int n){
     }
 }
 
-void solve_U(const float* LU,float* b, int n){
+HD void solve_U(const float* LU,float* b, int n){
     for(int i=n-1;i>=0;i--){
         b[i]/=LU[i*n+i];
         for(int j=i-1;j>=0;j--){
@@ -81,7 +88,7 @@ void solve_U(const float* LU,float* b, int n){
     }
 }
 
-void solve_LU(const float* LU, const int* piv, float* b, int n){
+HD void solve_LU(const float* LU, const int* piv, float* b, int n){
     pivot_b(piv,b,n);
     solve_L(LU,b,n);
     solve_U(LU,b,n);
