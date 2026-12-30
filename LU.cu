@@ -1,4 +1,5 @@
 #include "LU.cpp"
+#include <cstdio>
 
 __global__ void solve_kernel(float* A, int* piv, int* info, float* b, int n, int batch){
     int i= blockIdx.x * blockDim.x + threadIdx.x;
@@ -25,8 +26,11 @@ void solve_batch_cuda(float* A, int* piv, int* info, float* b, int n, int batch)
 
     int threads = 256;
     int blocks = (batch+threads-1)/threads;
-    solve_kernel<<<blocks,threads>>>(d_A,d_piv,d_info,d_b,n,batch);
 
+    solve_kernel<<<blocks,threads>>>(d_A,d_piv,d_info,d_b,n,batch);
+    cudaError_t err = cudaDeviceSynchronize();
+    if(err != cudaSuccess) fprintf(stderr, "CUDA error: %s\n", cudaGetErrorString(err));
+    
     cudaMemcpy(info, d_info, bytes_info, cudaMemcpyDeviceToHost);
     cudaMemcpy(b, d_b, bytes_b, cudaMemcpyDeviceToHost);
 

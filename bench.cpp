@@ -1,10 +1,18 @@
 #include <cmath>
-#include "LU.cpp"
 #include <random>
 #include <vector> 
 #include <cstdio>
 #include <chrono>
 #include <algorithm>
+
+#ifdef __CUDACC__
+#include "LU.cu"
+#define SOLVE solve_batch_cuda
+#else
+#include "LU.cpp"
+#define SOLVE solve_batch
+#endif
+
 
 void bench(int n, int batch, unsigned seed){
     std::mt19937 gen(seed);
@@ -21,7 +29,7 @@ void bench(int n, int batch, unsigned seed){
         A_cpy = A;
         b_cpy = b;
         auto t0 = std::chrono::steady_clock::now();
-        solve_batch(A_cpy.data(), piv.data(), info.data(), b_cpy.data(), n, batch);
+        SOLVE(A_cpy.data(), piv.data(), info.data(), b_cpy.data(), n, batch);
         auto t1 = std::chrono::steady_clock::now();
         double time =std::chrono::duration<double>(t1-t0).count();
         best = std::min(best, time);
