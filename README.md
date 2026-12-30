@@ -39,5 +39,16 @@ I don't know why the last case got slower, I will see if it stays that way in th
 ## Correctness
 The correctness is tested on random matrices by calculating |Ax - b| / (|A| |x| n eps) (similarly to LAPACK). All the values are below 1, which is explainable by the rounding errors.
 
+## CUDA
+
+`LU.cu` runs the same LU code on the GPU, with one thread per matrix.
+On a Tesla T4 it gives correct results, but including the copying it is
+slower than 4 CPU threads for all tested sizes
+(`results/cuda_t4_first.csv`).
+
+    nvcc -O3 -x cu test.cpp -o test_cuda && ./test_cuda
+
 ## Next steps
-Add a CUDA version and compare it with the CPU one.
+
+Interleave the matrices so that neighbouring threads read neighbouring
+memory.
